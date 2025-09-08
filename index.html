@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивный Лист Персонажа</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Parchment & Iron -->
+    <!-- Application Structure Plan: Interactive single-page app with a multi-column layout.
+    Left column for core stats/skills, main column for identity/combat, and a third area for secondary details.
+    This structure groups frequently used elements (stats, health) for quick access during gameplay.
+    Interactivity is key: stat modifiers calculate automatically, and lists like weapons are dynamically manageable.
+    The layout is optimized for both screen display and print to an A4 page.
+    No Gemini API features are included in this final version, as per user's request for a clean, printable sheet. -->
+    
+    <style>
+        body {
+            background-color: #f5f1e8;
+            font-family: 'Lora', serif;
+            color: #4a2e1d;
+        }
+        h1, h2, h3, .font-title {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            color: #5a3d2d;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .card {
+            background-color: rgba(239, 235, 226, 0.6);
+            border: 2px solid #8c7d6b;
+            box-shadow: 3px 3px 6px rgba(0,0,0,0.2), inset 0 0 10px rgba(0,0,0,0.05);
+            border-radius: 4px;
+        }
+        /* Updated styles for white input fields */
+        .input-field, .skill-input, .white-textarea, .stat-value-box {
+            background-color: #ffffff;
+            border: 1px solid #bcaea0;
+            border-radius: 4px;
+            text-align: center;
+            padding: 4px;
+            box-sizing: border-box;
+        }
+        .modifier-input {
+            background-color: #ffffff;
+            border: 1px solid #bcaea0;
+            border-radius: 9999px;
+            width: 48px; 
+            height: 48px; 
+            padding: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem; 
+            pointer-events: none; 
+            -webkit-user-select: none; 
+            -moz-user-select: none; 
+            -ms-user-select: none; 
+            user-select: none; 
+            text-align: center; 
+        }
+        .skill-input {
+            border-radius: 4px;
+            width: 50px;
+            text-align: center;
+            padding: 2px;
+        }
+        .white-textarea {
+            text-align: left;
+            width: 100%;
+            height: 100%;
+            padding: 8px;
+            resize: none;
+        }
+        input[type="text"], input[type="number"], textarea {
+            color: #4a2e1d;
+        }
+        .stat-value-container {
+            width: 64px;
+            height: 64px;
+            border: 2px solid #8c7d6b;
+            background-color: #e6ddd1;
+            padding: 4px;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        }
+        .stat-value-box {
+            width: 100%;
+            height: 100%;
+            font-weight: bold;
+            font-size: 1.5rem;
+            border: 1px solid #bcaea0;
+            background-color: #ffffff;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .skill-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 1.125rem; /* Larger font for skills */
+        }
+        .skill-item span b {
+            font-size: 1.125rem;
+        }
+        /* Updated table styles */
+        .table-like {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .table-like th, .table-like td {
+            border: 1px solid #bcaea0;
+            padding: 8px;
+            text-align: center;
+        }
+        .table-like th {
+            background-color: rgba(214, 205, 191, 0.7);
+        }
+        .table-like input {
+            width: 100%;
+            background-color: #ffffff;
+            border: 1px solid #bcaea0;
+            border-radius: 2px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .table-like input:focus {
+            outline: none;
+            border: 1px solid #5a3d2d;
+        }
+        .table-like th:nth-child(1), .table-like td:nth-child(1) { width: 20%; }
+        .table-like th:nth-child(2), .table-like td:nth-child(2) { width: 15%; }
+        .table-like th:nth-child(3), .table-like td:nth-child(3) { width: 20%; }
+        .table-like th:nth-child(4), .table-like td:nth-child(4) { width: 35%; }
+        .table-like th:nth-child(5), .table-like td:nth-child(5) { width: 10%; }
+        
+        .btn {
+            background-color: #8c7d6b;
+            color: #f5f1e8;
+            padding: 6px 12px;
+            border-radius: 2px;
+            border: 1px solid #5a3d2d;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #a59580;
+        }
+        .btn-remove {
+             background-color: #9c5b5b;
+        }
+        .btn-remove:hover {
+             background-color: #b07171;
+        }
+
+        /* Custom checkbox styles */
+        .custom-checkbox-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+        }
+        .custom-checkbox-label {
+            width: 24px;
+            height: 24px;
+            border: 1px solid #bcaea0;
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 2px;
+            font-size: 1rem;
+            color: transparent;
+        }
+        .custom-checkbox-input:checked + .custom-checkbox-label {
+            background-color: #c9c2b4;
+            color: #4a2e1d;
+        }
+        .custom-checkbox-input:checked + .custom-checkbox-label::after {
+            content: "X"; /* Changed to 'X' for exhaustion */
+            color: red; /* Made red for better visibility */
+            font-weight: bold;
+        }
+        .blessing-checkbox-label {
+            width: 28px;
+            height: 28px;
+            border-radius: 9999px;
+            border: 1px solid #bcaea0;
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: transparent;
+        }
+        .blessing-checkbox-input:checked + .blessing-checkbox-label {
+             background-color: #c9c2b4;
+             color: #4a2e1d;
+        }
+        .blessing-checkbox-input:checked + .blessing-checkbox-label::after {
+            content: "⭐";
+        }
+
+        .pact-checkbox-label {
+            width: 24px;
+            height: 24px;
+            border: 1px solid #bcaea0;
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 2px;
+            font-size: 1rem;
+            color: transparent;
+        }
+        .pact-checkbox-input:checked + .pact-checkbox-label {
+             background-color: #c9c2b4;
+             color: #4a2e1d;
+        }
+        .pact-checkbox-input:checked + .pact-checkbox-label::after {
+            content: "☠️";
+        }
+        
+        .possession-checkbox-label {
+            background-color: #ffffff;
+            border: 1px solid #bcaea0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            margin-right: 8px;
+            color: transparent;
+        }
+        .possession-checkbox-input:checked + .possession-checkbox-label {
+            background-color: #c9c2b4;
+            color: #4a2e1d;
+        }
+        .possession-checkbox-input:checked + .possession-checkbox-label::after {
+            content: "✔";
+        }
+        
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto" id="character-sheet-container">
+        <header class="text-center mb-8 relative">
+             <h1 class="font-title text-4xl">Реестр Колониста</h1>
+            <button id="copy-button" class="btn absolute top-0 right-0 text-2xl p-2">📋</button>
+            <span id="copy-message" class="absolute top-2 right-16 text-green-700 font-bold hidden">Скопировано!</span>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+            
+            <!-- Main Info -->
+            <div class="md:col-span-12 card p-4">
+                <div class="grid grid-cols-2 sm:grid-cols-6 gap-4 items-end">
+                    <div class="col-span-2">
+                        <label class="font-title text-xl">Имя персонажа:</label>
+                        <input type="text" id="char-name" class="input-field w-full text-xl">
+                    </div>
+                     <div>
+                        <label class="font-title text-xl">Пол:</label>
+                        <input type="text" id="char-gender" class="input-field w-full text-xl">
+                    </div>
+                    <div>
+                        <label class="font-title text-xl">Класс:</label>
+                        <input type="text" id="char-class" class="input-field w-full text-xl">
+                    </div>
+                    <div>
+                        <label class="font-title text-xl">Подкласс:</label>
+                        <input type="text" id="char-subclass" class="input-field w-full text-xl">
+                    </div>
+                    <div>
+                        <label class="font-title text-xl">Лагерь:</label>
+                        <input type="text" id="char-camp" class="input-field w-full text-xl">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="md:col-span-12 card p-4">
+                 <div class="flex justify-between items-center">
+                    <div class="text-center">
+                        <input type="number" id="level-input" class="input-field h-10 text-xl w-36">
+                        <div class="font-title mt-1 font-bold text-xl">Уровень</div>
+                    </div>
+                    <div class="text-center">
+                         <div class="input-field h-10 flex items-center justify-between p-0 text-xl w-72">
+                             <input type="text" class="w-1/2 h-full bg-transparent border-none text-center focus:ring-0 p-1">
+                             <span class="text-gray-400 text-xl">/</span>
+                             <input type="text" id="required-xp-input" class="w-1/2 h-full bg-transparent border-none text-center focus:ring-0 p-1" readonly>
+                         </div>
+                         <div class="font-title mt-1 font-bold text-xl">Опыт</div>
+                    </div>
+                    <div class="text-center">
+                        <input type="number" id="learning-points-input" class="input-field h-10 text-xl w-24">
+                        <div class="font-title mt-1 font-bold text-xl">Очки обучения</div>
+                    </div>
+                    <div class="text-center">
+                        <input type="text" id="initiative-input" class="input-field h-10 text-xl w-36" readonly>
+                        <div class="font-title mt-1 font-bold text-xl">Инициатива</div>
+                    </div>
+                    <div class="text-center">
+                        <input type="text" id="magic-circle" class="input-field h-10 text-xl w-36">
+                        <div class="font-title mt-1 font-bold text-xl">Круг Магии</div>
+                    </div>
+                 </div>
+            </div>
+
+            <!-- Left Column: Stats & Skills -->
+            <div class="md:col-span-5 space-y-6">
+                <!-- Stats -->
+                <div class="grid grid-cols-2 gap-4">
+                    <!-- Strength -->
+                    <div class="card p-4 text-center space-y-2">
+                        <h3 class="text-xl">Сила</h3>
+                        <div class="flex flex-col items-center space-y-1">
+                            <div class="stat-value-container mx-auto">
+                                <input type="number" id="str-value" class="stat-value-box" min="8" max="30">
+                            </div>
+                            <label class="text-lg">Значение</label>
+                        </div>
+                        <div class="skill-item px-2"><label class="text-lg">Модификатор:</label><input type="text" id="str-modifier" class="modifier-input" readonly></div>
+                        <div class="space-y-1 mt-1 text-left px-2">
+                            <div class="skill-item"><span>Атлетика:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                        </div>
+                    </div>
+                    <!-- Agility -->
+                    <div class="card p-4 text-center space-y-2">
+                        <h3 class="text-xl">Ловкость</h3>
+                        <div class="flex flex-col items-center space-y-1">
+                            <div class="stat-value-container mx-auto">
+                                <input type="number" id="dex-value" class="stat-value-box" min="8" max="30">
+                            </div>
+                            <label class="text-lg">Значение</label>
+                        </div>
+                        <div class="skill-item px-2"><label class="text-lg">Модификатор:</label><input type="text" id="dex-modifier" class="modifier-input" readonly></div>
+                        <div class="space-y-1 mt-1 text-left px-2">
+                            <div class="skill-item"><span>Акробатика:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Ловкость рук:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Скрытность:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                        </div>
+                    </div>
+                    <!-- Intelligence -->
+                    <div class="card p-4 text-center space-y-2">
+                        <h3 class="text-xl">Интеллект</h3>
+                        <div class="flex flex-col items-center space-y-1">
+                            <div class="stat-value-container mx-auto">
+                                <input type="number" id="int-value" class="stat-value-box" min="8" max="30">
+                            </div>
+                            <label class="text-lg">Значение</label>
+                        </div>
+                        <div class="skill-item px-2"><label class="text-lg">Модификатор:</label><input type="text" id="int-modifier" class="modifier-input" readonly></div>
+                        <div class="space-y-1 mt-1 text-left px-2">
+                            <div class="skill-item"><span>Анализ:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>История:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Магия:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Чутьё:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Духовное сосред.:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                        </div>
+                    </div>
+                    <!-- Charisma -->
+                    <div class="card p-4 text-center space-y-2">
+                        <h3 class="text-xl">Харизма</h3>
+                        <div class="flex flex-col items-center space-y-1">
+                            <div class="stat-value-container mx-auto">
+                                <input type="number" id="cha-value" class="stat-value-box" min="8" max="30">
+                            </div>
+                            <label class="text-lg">Значение</label>
+                        </div>
+                        <div class="skill-item px-2"><label class="text-lg">Модификатор:</label><input type="text" id="cha-modifier" class="modifier-input" readonly></div>
+                        <div class="space-y-1 mt-1 text-left px-2">
+                            <div class="skill-item"><span>Торговля:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Манипуляция:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Лидерство:</span><input type="number" id="leadership-skill" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Красноречие:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                        </div>
+                    </div>
+                    <!-- Endurance -->
+                    <div class="card p-4 text-center space-y-2">
+                        <h3 class="text-xl">Выносливость</h3>
+                        <div class="flex flex-col items-center space-y-1">
+                            <div class="stat-value-container mx-auto">
+                                <input type="number" id="con-value" class="stat-value-box" min="8" max="30">
+                            </div>
+                            <label class="text-lg">Значение</label>
+                        </div>
+                        <div class="skill-item px-2"><label class="text-lg">Модификатор:</label><input type="text" id="con-modifier" class="modifier-input" readonly></div>
+                    </div>
+                    <!-- Craft -->
+                    <div class="card p-4 text-center space-y-2">
+                        <h3 class="text-xl">Ремесло</h3>
+                        <div class="flex flex-col items-center space-y-1">
+                            <div class="stat-value-container mx-auto">
+                                <input type="number" id="wis-value" class="stat-value-box" min="8" max="30">
+                            </div>
+                            <label class="text-lg">Значение</label>
+                        </div>
+                        <div class="skill-item px-2"><label class="text-lg">Модификатор:</label><input type="text" id="wis-modifier" class="modifier-input" readonly></div>
+                        <div class="space-y-1 mt-1 text-left px-2">
+                            <div class="skill-item"><span>Обработка болотника:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Алхимия:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Навыки охотника:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Кузнечное дело:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                            <div class="skill-item"><span>Созд. рун и свитков:</span><input type="number" class="skill-input" min="1" max="30"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Column: Combat & Abilities -->
+            <div class="md:col-span-7 space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                    <div class="card p-4 text-left">
+                        <h3 class="text-xl mb-2 text-center">Защита</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center text-lg"><span>От оруж.:</span><input type="number" class="input-field w-1/2" min="1" max="30"></div>
+                            <div class="flex justify-between items-center text-lg"><span>От стрел:</span><input type="number" class="input-field w-1/2" min="1" max="30"></div>
+                            <div class="flex justify-between items-center text-lg"><span>От магии:</span><input type="number" class="input-field w-1/2" min="1" max="30"></div>
+                        </div>
+                    </div>
+                    <div class="card p-4 text-center">
+                        <h3 class="text-xl mb-2">Здоровье</h3>
+                        <div class="grid grid-cols-2 gap-2 text-lg">
+                            <label>Макс.:</label><input type="number" class="input-field" min="1">
+                            <label>Врем.:</label><input type="number" class="input-field" min="1">
+                            <label class="col-span-2">Текущее:</label>
+                            <input type="number" class="input-field col-span-2" min="1">
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="card p-4 text-center">
+                            <h3 class="text-xl mb-2">Скорость</h3>
+                            <input type="number" class="input-field w-1/2 mx-auto" min="1">
+                        </div>
+                        <div class="card p-4 text-center">
+                            <h3 class="text-xl mb-2">Пакт с Белиаром</h3>
+                            <div class="flex justify-center items-center">
+                                <span class="w-20 text-right mr-4">Успехи:</span>
+                                <div class="flex">
+                                    <input type="checkbox" id="u1" class="hidden pact-checkbox-input"><label for="u1" class="pact-checkbox-label mr-1"></label>
+                                    <input type="checkbox" id="u2" class="hidden pact-checkbox-input"><label for="u2" class="pact-checkbox-label mr-1"></label>
+                                    <input type="checkbox" id="u3" class="hidden pact-checkbox-input"><label for="u3" class="pact-checkbox-label"></label>
+                                </div>
+                            </div>
+                            <div class="flex justify-center items-center mt-2">
+                                <span class="w-20 text-right mr-4">Провалы:</span>
+                                <div class="flex">
+                                    <input type="checkbox" id="p1" class="hidden pact-checkbox-input"><label for="p1" class="pact-checkbox-label mr-1"></label>
+                                    <input type="checkbox" id="p2" class="hidden pact-checkbox-input"><label for="p2" class="pact-checkbox-label mr-1"></label>
+                                    <input type="checkbox" id="p3" class="hidden pact-checkbox-input"><label for="p3" class="pact-checkbox-label"></label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- New cards for exhaustion and blessings -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="card p-4 text-center">
+                        <h3 class="text-xl mb-2">Истощение</h3>
+                        <div class="custom-checkbox-container gap-2">
+                            <input type="checkbox" id="ex1" class="hidden custom-checkbox-input"><label for="ex1" class="custom-checkbox-label"></label>
+                            <input type="checkbox" id="ex2" class="hidden custom-checkbox-input"><label for="ex2" class="custom-checkbox-label"></label>
+                            <input type="checkbox" id="ex3" class="hidden custom-checkbox-input"><label for="ex3" class="custom-checkbox-label"></label>
+                            <input type="checkbox" id="ex4" class="hidden custom-checkbox-input"><label for="ex4" class="custom-checkbox-label"></label>
+                            <input type="checkbox" id="ex5" class="hidden custom-checkbox-input"><label for="ex5" class="custom-checkbox-label"></label>
+                            <input type="checkbox" id="ex6" class="hidden custom-checkbox-input"><label for="ex6" class="custom-checkbox-label"></label>
+                        </div>
+                    </div>
+                    <div class="card p-4 text-center">
+                        <h3 class="text-xl mb-2">Благословение богов</h3>
+                        <div class="custom-checkbox-container">
+                            <input type="checkbox" id="blessing" class="hidden blessing-checkbox-input"><label for="blessing" class="blessing-checkbox-label"></label>
+                        </div>
+                    </div>
+                </div>
+                
+
+                <div class="card p-4">
+                    <h3 class="text-2xl mb-2">Оружие и Боевые Заговоры</h3>
+                    <table class="table-like" id="weapons-table">
+                        <thead>
+                            <tr>
+                                <th>Название</th>
+                                <th>Урон</th>
+                                <th>Тип</th>
+                                <th>Заметки</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Rows will be added by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                 <div class="card p-4 flex flex-col" style="min-height: 28rem;">
+                    <h3 class="text-2xl mb-2">Владение Снаряжением и Умения</h3>
+                    <div class="grid grid-cols-2 gap-4 text-left flex-grow">
+                        <div class="flex flex-col items-center">
+                            <h4 class="font-title text-lg"><b>Доспехи</b></h4>
+                            <div class="flex items-center text-lg"><input type="checkbox" id="d1" class="possession-checkbox-input hidden"><label for="d1" class="possession-checkbox-label"></label><span>Лёгкие</span></div>
+                            <div class="flex items-center text-lg"><input type="checkbox" id="d2" class="possession-checkbox-input hidden"><label for="d2" class="possession-checkbox-label"></label><span>Средние</span></div>
+                            <div class="flex items-center text-lg"><input type="checkbox" id="d3" class="possession-checkbox-input hidden"><label for="d3" class="possession-checkbox-label"></label><span>Тяжёлые</span></div>
+                            <div class="flex items-center text-lg"><input type="checkbox" id="d4" class="possession-checkbox-input hidden"><label for="d4" class="possession-checkbox-label"></label><span>Щит</span></div>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <h4 class="font-title text-lg"><b>Оружие</b></h4>
+                            <div class="flex items-center text-lg"><input type="checkbox" id="w1" class="possession-checkbox-input hidden"><label for="w1" class="possession-checkbox-label"></label><span>Простое</span></div>
+                            <div class="flex items-center text-lg"><input type="checkbox" id="w2" class="possession-checkbox-input hidden"><label for="w2" class="possession-checkbox-label"></label><span>Воинское</span></div>
+                            <div class="flex items-center text-lg"><input type="checkbox" id="w3" class="possession-checkbox-input hidden"><label for="w3" class="possession-checkbox-label"></label><span>Дальний бой</span></div>
+                            <div class="flex items-center text-lg"><input type="checkbox" id="w4" class="possession-checkbox-input hidden"><label for="w4" class="possession-checkbox-label"></label><span>Посохи</span></div>
+                        </div>
+                        <div class="col-span-2 text-center flex flex-col">
+                            <h4 class="font-title text-lg">Владение особыми навыками</h4>
+                            <textarea class="white-textarea w-full flex-grow"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="md:col-span-12 card p-4">
+                <div class="flex justify-center items-center mb-2">
+                    <h3 class="text-2xl">Заметки</h3>
+                </div>
+                <textarea id="notes-textarea" class="white-textarea h-48"></textarea>
+            </div>
+
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Function to calculate stat modifiers
+            function calculateModifier(value) {
+                if (value && !isNaN(value)) {
+                    const mod = Math.floor((parseInt(value) - 10) / 2);
+                    return mod >= 0 ? `+${mod}` : mod;
+                }
+                return '';
+            }
+            
+            const initiativeInput = document.getElementById('initiative-input');
+            const leadershipSkillInput = document.getElementById('leadership-skill');
+            const levelInput = document.getElementById('level-input');
+            const requiredXpInput = document.getElementById('required-xp-input');
+
+            const xpThresholds = {
+                1: 300,
+                2: 900,
+                3: 2700,
+                4: 6500,
+                5: 14000,
+                6: 23000,
+                7: 34000,
+                8: 48000,
+                9: 64000,
+                10: 'MAX'
+            };
+
+            function calculateInitiative() {
+                const dexModValue = document.getElementById('dex-modifier').value;
+                const chaModValue = document.getElementById('cha-modifier').value;
+
+                const dexMod = dexModValue ? parseInt(dexModValue) : 0;
+                const chaMod = chaModValue ? parseInt(chaModValue) : 0;
+                const leadership = parseInt(leadershipSkillInput.value) || 0;
+                
+                if (dexModValue === '' && chaModValue === '' && leadershipSkillInput.value === '') {
+                    initiativeInput.value = '';
+                } else {
+                    initiativeInput.value = dexMod + chaMod + leadership;
+                }
+            }
+            
+            function updateRequiredXp() {
+                const level = parseInt(levelInput.value, 10);
+                if (levelInput.value === '') {
+                    requiredXpInput.value = '';
+                    return;
+                }
+                requiredXpInput.value = xpThresholds[level] || '---';
+            }
+
+            // Find all stat value and modifier fields
+            const statPairs = [
+                { value: document.getElementById('str-value'), modifier: document.getElementById('str-modifier') },
+                { value: document.getElementById('dex-value'), modifier: document.getElementById('dex-modifier') },
+                { value: document.getElementById('int-value'), modifier: document.getElementById('int-modifier') },
+                { value: document.getElementById('cha-value'), modifier: document.getElementById('cha-modifier') },
+                { value: document.getElementById('con-value'), modifier: document.getElementById('con-modifier') },
+                { value: document.getElementById('wis-value'), modifier: document.getElementById('wis-modifier') },
+            ];
+
+            // Add event listeners to each value field to update its modifier
+            statPairs.forEach(pair => {
+                pair.value.addEventListener('input', () => {
+                    pair.modifier.value = calculateModifier(pair.value.value);
+                    calculateInitiative();
+                });
+            });
+
+            leadershipSkillInput.addEventListener('input', calculateInitiative);
+            levelInput.addEventListener('input', updateRequiredXp);
+
+
+            // Functionality for the weapons table
+            const weaponsTable = document.getElementById('weapons-table').getElementsByTagName('tbody')[0];
+            
+            function addWeaponRow() {
+                const newRow = weaponsTable.insertRow();
+                newRow.innerHTML = `
+                    <td><input type="text"></td>
+                    <td><input type="text"></td>
+                    <td><input type="text"></td>
+                    <td><input type="text"></td>
+                `;
+            }
+            
+            // Add initial rows
+            for(let i=0; i<5; i++){
+                addWeaponRow();
+            }
+            
+            // Event handlers for all custom checkboxes
+            const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                const label = document.querySelector(`label[for="${cb.id}"]`);
+                if(label) {
+                    cb.addEventListener('change', () => {
+                        // The logic for icons is now handled by CSS
+                    });
+                }
+            });
+            
+            // Enforce min/max value for all number inputs
+            const numberInputs = document.querySelectorAll('input[type="number"]');
+            numberInputs.forEach(input => {
+                input.addEventListener('change', () => { 
+                    if (input.value) {
+                        let value = parseInt(input.value, 10);
+                        let min = 1;
+                        if(input.id.endsWith('-value')) {
+                            min = 8;
+                        }
+                        
+                        if (value > 30) {
+                            input.value = 30;
+                        }
+                         if (value < min) {
+                            input.value = min;
+                        }
+                    }
+                });
+            });
+
+            // Print button functionality
+            const copyButton = document.getElementById('copy-button');
+            copyButton.addEventListener('click', () => {
+                const sheetContainer = document.getElementById('character-sheet-container').cloneNode(true);
+
+                // Remove the copy button from the clone
+                sheetContainer.querySelector('#copy-button').remove();
+                const copyMessageEl = sheetContainer.querySelector('#copy-message');
+                if(copyMessageEl) copyMessageEl.remove();
+
+
+                // Manually copy input values to the clone's attributes
+                const originalInputs = document.querySelectorAll('#character-sheet-container input, #character-sheet-container textarea');
+                const clonedInputs = sheetContainer.querySelectorAll('input, textarea');
+
+                for (let i = 0; i < originalInputs.length; i++) {
+                    if (originalInputs[i].type === 'checkbox') {
+                        if (originalInputs[i].checked) {
+                            clonedInputs[i].setAttribute('checked', 'checked');
+                        } else {
+                            clonedInputs[i].removeAttribute('checked');
+                        }
+                    } else {
+                        clonedInputs[i].setAttribute('value', originalInputs[i].value);
+                        if(clonedInputs[i].tagName.toLowerCase() === 'textarea') {
+                            clonedInputs[i].innerHTML = originalInputs[i].value;
+                        }
+                    }
+                }
+                
+                const fullHtml = `
+                    <!DOCTYPE html>
+                    <html lang="ru">
+                    <head>
+                        ${document.head.innerHTML}
+                    </head>
+                    <body class="p-4 md:p-8">
+                        ${sheetContainer.outerHTML}
+                    </body>
+                    </html>
+                `;
+
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = fullHtml;
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempTextarea);
+
+                // Show "Copied!" message
+                const copyMessage = document.getElementById('copy-message');
+                copyMessage.classList.remove('hidden');
+                setTimeout(() => {
+                    copyMessage.classList.add('hidden');
+                }, 2000);
+            });
+        });
+    </script>
+</body>
+</html>
